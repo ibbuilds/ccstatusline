@@ -526,6 +526,10 @@ describe('Workflow variants', () => {
 
         expect(widget.render(item, context(parse(raw)), SETTINGS)).toBe('Workflow: Orchestrator / economy');
         expect(widget.render({ ...item, rawValue: true }, context(parse(raw)), SETTINGS)).toBe('Orchestrator / economy');
+        raw.workflow.name = 'orchestrator-economy';
+        expect(widget.render(item, context(parse(raw)), SETTINGS)).toBe('Workflow: Orchestrator / economy');
+        raw.workflow.name = 'orchestrator-';
+        expect(widget.render(item, context(parse(raw)), SETTINGS)).toBe('Workflow: Orchestrator / orchestrator-');
     });
 
     it('shows a built-in methodology once, and a name alone when the methodology is unknown', () => {

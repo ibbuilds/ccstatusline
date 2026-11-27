@@ -60,9 +60,12 @@ function describeWorkflow(runtime: OptimizerRuntime, showAuto: boolean): string 
 
     const methodLabel = getMethodLabel(workflow.name);
     const methodology = methodLabel ? workflow.name.toLowerCase() : (runtime.composition?.methodology ?? null);
-    // A variant is a named configuration of a methodology: the methodology first, then its name
+    // A variant is a named configuration of a methodology: the methodology first, then its name without the
+    // methodology prefix it usually carries (orchestrator-economy reads Orchestrator / economy)
     const variantOf = methodLabel ? null : getMethodLabel(runtime.composition?.methodology ?? '');
-    const name = variantOf ? `${variantOf} / ${workflow.name}` : (methodLabel ?? workflow.name);
+    const prefix = `${runtime.composition?.methodology ?? ''}-`;
+    const short = workflow.name.toLowerCase().startsWith(prefix) && workflow.name.length > prefix.length ? workflow.name.slice(prefix.length) : workflow.name;
+    const name = variantOf ? `${variantOf} / ${short}` : (methodLabel ?? workflow.name);
     const text = `${name}${nativeFeatureSuffix(runtime, methodology)}`;
 
     return showAuto && isAutomaticWorkflow(workflow) ? `${text} (auto)` : text;
