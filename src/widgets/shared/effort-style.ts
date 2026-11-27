@@ -111,6 +111,8 @@ export interface EffortDisplay {
     text: string;
     // null for "default" and unknown levels, which keep the widget color
     level: TranscriptThinkingEffort | null;
+    // The level came from what cc-optimizer requested, which the API never confirms as applied
+    requested?: boolean;
 }
 
 export interface EffortFormatOptions {
@@ -123,9 +125,10 @@ export function formatThinkingEffort(item: WidgetItem, effort: EffortDisplay, op
     const brackets = getBracketStyle(item);
     const open = brackets?.[0] ?? '';
     const close = brackets?.[1] ?? '';
+    const note = effort.requested ? ' requested' : '';
 
     if (!isLevelColorsEnabled(item) || options.colorsDisabled) {
-        return `${open}${label}${effort.text}${close}`;
+        return `${open}${label}${effort.text}${note}${close}`;
     }
 
     // Only the level's runs are painted, each ending with the default-foreground
@@ -138,5 +141,5 @@ export function formatThinkingEffort(item: WidgetItem, effort: EffortDisplay, op
     const valueColor = effort.level ? getLevelColor(item, effort.level, options.colorLevel) : null;
     const bracketColor = getBracketColorMode(item) === 'effort' ? valueColor : null;
 
-    return `${paint(open, bracketColor)}${label}${paint(effort.text, valueColor)}${paint(close, bracketColor)}`;
+    return `${paint(open, bracketColor)}${label}${paint(effort.text, valueColor)}${note}${paint(close, bracketColor)}`;
 }

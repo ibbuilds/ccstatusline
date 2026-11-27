@@ -79,7 +79,7 @@ const STATES: { state: McpServerState; text: string; symbol: string | null; seve
     { state: 'blocked', text: 'blocked', symbol: '⊘', severity: 'problem' },
     { state: 'disabled', text: 'disabled', symbol: null, severity: null },
     { state: 'held', text: 'held by scope', symbol: null, severity: null },
-    { state: 'configured', text: 'configured', symbol: '○', severity: 'warning' }
+    { state: 'configured', text: 'not checked yet', symbol: '○', severity: 'warning' }
 ];
 const PROBLEM_STATES = new Set<McpServerState>(['needs-auth', 'not-connected', 'pending-approval', 'blocked']);
 const INACTIVE_STATES = new Set<McpServerState>(['disabled', 'blocked', 'held']);
@@ -206,7 +206,7 @@ export class McpStatusWidget implements Widget {
     getDescription(): string {
         return 'MCP servers of this session: connected, needing auth, not connected, pending approval, disabled or blocked.\n'
             + 'Connected and needs-auth come from the tools Claude Code gave this session (read from its transcript);\n'
-            + 'the rest from Claude Code config for this project. "?" / "configured" means the session has not reported its tools yet.\n'
+            + 'the rest from Claude Code config for this project. "?" / "not checked yet" means the session has not reported its tools yet.\n'
             + '"Not connected" covers failed, errored and still-connecting servers alike; Claude Code does not tell them apart here.';
     }
 

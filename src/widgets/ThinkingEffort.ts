@@ -82,12 +82,16 @@ function resolveThinkingEffortFromRuntime(item: WidgetItem, context: RenderConte
     return resolved.kind === 'agent' ? null : undefined;
 }
 
-function resolveThinkingEffort(item: WidgetItem, context: RenderContext): ResolvedThinkingEffort | null {
+function resolveThinkingEffort(item: WidgetItem, context: RenderContext): { effort: ResolvedThinkingEffort | null; requested: boolean } {
     const runtimeEffort = resolveThinkingEffortFromRuntime(item, context);
     if (runtimeEffort !== undefined) {
-        return runtimeEffort;
+        return { effort: runtimeEffort, requested: runtimeEffort !== null };
     }
 
+    return { effort: resolveThinkingEffortFromPayload(context), requested: false };
+}
+
+function resolveThinkingEffortFromPayload(context: RenderContext): ResolvedThinkingEffort | null {
     const statusEffort = resolveThinkingEffortFromStatusJson(context);
     if (statusEffort !== undefined) {
         return statusEffort;
@@ -102,18 +106,18 @@ function resolveThinkingEffort(item: WidgetItem, context: RenderContext): Resolv
         ?? null;
 }
 
-function toEffortDisplay(resolved: ResolvedThinkingEffort | null): EffortDisplay {
+function toEffortDisplay(resolved: ResolvedThinkingEffort | null, requested = false): EffortDisplay {
     if (!resolved) {
         return { text: 'default', level: null };
     }
     return resolved.known
-        ? { text: resolved.value, level: resolved.value as TranscriptThinkingEffort }
-        : { text: `${resolved.value}?`, level: null };
+        ? { text: resolved.value, level: resolved.value as TranscriptThinkingEffort, requested }
+        : { text: `${resolved.value}?`, level: null, requested };
 }
 
 export class ThinkingEffortWidget implements Widget {
     getDefaultColor(): string { return THINKING_EFFORT_DEFAULT_COLOR; }
-    getDescription(): string { return 'Displays the current thinking effort level (low, medium, high, xhigh, max).\nClaude Code reports Ultracode as xhigh in status line data; Ultracode is not exposed as a separate effort level.\nUnknown levels are shown with a trailing "?" (e.g. "super-max?").\nMay be incorrect when multiple Claude Code sessions are running due to current Claude Code limitations.\nWith cc-optimizer running, shows the effort of the lead or the viewed agent.'; }
+    getDescription(): string { return 'Displays the current thinking effort level (low, medium, high, xhigh, max).\nClaude Code reports Ultracode as xhigh in status line data; Ultracode is not exposed as a separate effort level.\nUnknown levels are shown with a trailing "?" (e.g. "super-max?").\nMay be incorrect when multiple Claude Code sessions are running due to current Claude Code limitations.\nWith cc-optimizer running, shows the effort of the lead or the viewed agent, marked requested: the API never reports the effort it applied.'; }
     getDisplayName(): string { return 'Thinking Effort'; }
     getCategory(): string { return 'Core'; }
     getLabelPrefix(): string { return THINKING_EFFORT_LABEL; }
@@ -135,9 +139,10 @@ export class ThinkingEffortWidget implements Widget {
     }
 
     render(item: WidgetItem, context: RenderContext, settings: Settings): string | null {
-        const effort: EffortDisplay = context.isPreview
-            ? { text: 'high', level: 'high' }
-            : toEffortDisplay(resolveThinkingEffort(item, context));
+        const resolved = context.isPreview ? null : resolveThinkingEffort(item, context);
+        const effort: EffortDisplay = resolved
+            ? toEffortDisplay(resolved.effort, resolved.requested)
+            : { text: 'high', level: 'high' };
 
         return formatThinkingEffort(item, effort, {
             colorLevel: getColorLevelString(settings.colorLevel),

@@ -61,7 +61,7 @@ function resolveRuntimeModel(resolved: ResolvedContext, payload: ReturnType<type
 
 export class ModelWidget implements Widget {
     getDefaultColor(): string { return 'cyan'; }
-    getDescription(): string { return 'Displays the Claude model name (e.g., Claude 3.5 Sonnet).\nWith cc-optimizer running, shows the model of the lead or the viewed agent, and a pending or substituted request.'; }
+    getDescription(): string { return 'Displays the Claude model name (e.g., Claude 3.5 Sonnet).\nWith cc-optimizer running, shows the model of the lead or the viewed agent, and a request not yet answered or a substituted model.'; }
     getDisplayName(): string { return 'Model'; }
     getCategory(): string { return 'Core'; }
     getLabelPrefix(): string { return LABEL; }

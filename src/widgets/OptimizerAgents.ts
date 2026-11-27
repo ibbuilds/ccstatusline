@@ -20,6 +20,7 @@ import {
     CATEGORY_OPTIMIZER,
     RUNTIME_KEYBIND,
     TOGGLE_RUNTIME_ACTION,
+    formatContextEffort,
     formatContextModel,
     getRuntimeModifier,
     isRuntimeAware,
@@ -46,6 +47,10 @@ function getMaxItems(item: WidgetItem): number {
 }
 
 function describeAgents(runtime: OptimizerRuntime, item: WidgetItem): string | null {
+    if (runtime.unsupported) {
+        return null;
+    }
+
     const active = getActiveAgents(runtime);
     if (active.length === 0 && isHidden(item, NONE_HIDEABLE_STATE.key, NONE_HIDEABLE_STATE.defaultEnabled)) {
         return null;
@@ -63,7 +68,7 @@ function describeAgents(runtime: OptimizerRuntime, item: WidgetItem): string | n
     for (const agent of active) {
         const resolved = resolveAgent(runtime, agent);
         const model = formatContextModel(resolved, 'substitution');
-        const detail = [model, resolved.effort].filter((part): part is string => Boolean(part)).join(' ');
+        const detail = [model, formatContextEffort(resolved)].filter((part): part is string => Boolean(part)).join(', ');
         const base = agent.label.replace(/\s+\d+$/, '');
         const same = groups.find(group => group.base === base && group.detail === detail);
         if (same) {
@@ -85,7 +90,7 @@ function describeAgents(runtime: OptimizerRuntime, item: WidgetItem): string | n
 
 export class OptimizerAgentsWidget implements Widget {
     getDefaultColor(): string { return 'brightCyan'; }
-    getDescription(): string { return 'cc-optimizer agents running or waiting, as a count or as a list with each agent\'s model and effort: Implementer ×2 (Sonnet 5.5 medium).\nHidden without cc-optimizer in this session.'; }
+    getDescription(): string { return 'cc-optimizer agents running or waiting, as a count or as a list with each agent\'s model and requested effort: Implementer ×2 (Sonnet 5.5, medium requested).\nSilent when none is active (the (h)ide list shows 0 agents) and without cc-optimizer in this session.'; }
     getDisplayName(): string { return 'Agents'; }
     getCategory(): string { return CATEGORY_OPTIMIZER; }
     getLabelPrefix(item?: WidgetItem): string | undefined {
@@ -140,7 +145,7 @@ export class OptimizerAgentsWidget implements Widget {
     render(item: WidgetItem, context: RenderContext, settings: Settings): string | null {
         if (context.isPreview) {
             return isDetailed(item)
-                ? formatRawOrLabeledValue(item, DETAILED_LABEL, 'Implementer ×2 (Sonnet 5.5 medium), Analyst (Opus 5.5 high)')
+                ? formatRawOrLabeledValue(item, DETAILED_LABEL, 'Implementer ×2 (Sonnet 5.5, medium requested), Analyst (Opus 5.5, high requested)')
                 : (item.rawValue ? '2' : '2 agents');
         }
 

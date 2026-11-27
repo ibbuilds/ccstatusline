@@ -70,7 +70,7 @@ describe('McpStatusWidget render', () => {
             ['g', 'configured']
         ]);
         expect(render(item({ mode: 'detailed' }), all))
-            .toBe('MCP 1 connected | 1 needs auth | 1 not connected | 1 pending approval | 1 blocked | 1 disabled | 1 configured');
+            .toBe('MCP 1 connected | 1 needs auth | 1 not connected | 1 pending approval | 1 blocked | 1 disabled | 1 not checked yet');
     });
 
     it('shows symbols per state in health mode', () => {

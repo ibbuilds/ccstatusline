@@ -43,7 +43,10 @@ export function getResolvedRuntimeContext(item: WidgetItem, context: RenderConte
 
 export type ModelMarkers = 'all' | 'substitution';
 
-/** Model of a resolved context as text: substitution shows both, pending and configured are marked. */
+/**
+ * Model of a resolved context as text. A request still in flight shows the model that was
+ * requested; a served model differing from the request shows both.
+ */
 export function formatContextModel(ctx: ResolvedContext, markers: ModelMarkers = 'all'): string | null {
     if (!ctx.model) {
         return null;
@@ -51,15 +54,15 @@ export function formatContextModel(ctx: ResolvedContext, markers: ModelMarkers =
 
     const name = formatModelName(ctx.model);
     if (ctx.substitution && ctx.requestedModel) {
-        return `${name} (asked ${formatModelName(ctx.requestedModel)})`;
+        return `${name} (requested ${formatModelName(ctx.requestedModel)})`;
     }
 
     if (markers === 'all') {
         if (ctx.pending) {
-            return `${name} (${ctx.stale ? 'stale' : 'pending'})`;
+            return `${name} (${ctx.stale ? 'requested, no reply' : 'requested'})`;
         }
         if (ctx.configured) {
-            return `${name} (configured)`;
+            return `${name} (not used yet)`;
         }
         if (ctx.change) {
             const by = ctx.change.source === 'you' || ctx.change.source === 'unknown' ? '' : ` by ${ctx.change.source}`;
@@ -68,4 +71,9 @@ export function formatContextModel(ctx: ResolvedContext, markers: ModelMarkers =
     }
 
     return name;
+}
+
+/** Effort of a runtime context. The API never reports the effort it applied, so it always reads as requested. */
+export function formatContextEffort(ctx: ResolvedContext): string | null {
+    return ctx.effort ? `${ctx.effort} requested` : null;
 }

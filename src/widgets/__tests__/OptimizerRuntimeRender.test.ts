@@ -1,5 +1,8 @@
+import chalk from 'chalk';
 import {
+    afterAll,
     afterEach,
+    beforeAll,
     beforeEach,
     describe,
     expect,
@@ -22,6 +25,7 @@ import {
     loadRuntimeFixture,
     stepOf
 } from '../../utils/__tests__/optimizer-runtime-fixtures';
+import { updateColorMap } from '../../utils/colors';
 import { parseOptimizerRuntime } from '../../utils/optimizer-runtime';
 import {
     calculateMaxWidthsFromPreRendered,
@@ -103,55 +107,55 @@ describe('status line with cc-optimizer runtime', () => {
 
     it('orchestrator planning on Opus: the lead runs Opus although Claude Code reports Sonnet', () => {
         check('orchestrator planning', render(LINE, SONNET, fixture('orchestrator-planning')),
-            'Opus (pending) | high | Orchestrator | Planning (Plan-Execute)');
+            'Opus (requested) | high requested | Orchestrator | Planning (Plan-Execute)');
     });
 
     it('several Sonnet workers under an Opus orchestrator: Model shows Opus, Agents the workers', () => {
         check('orchestrator with workers', render(LINE, OPUS, fixture('orchestrator-workers')),
-            'Opus 5.5 | medium | Orchestrator | Waiting for workers (Parallel) | Implementer ×2 (Sonnet 5.5 medium)');
+            'Opus 5.5 | medium requested | Orchestrator | Waiting for workers (Parallel) | Implementer ×2 (Sonnet 5.5, medium requested)');
     });
 
     it('main model transition: Direct plan-switch hands the lead to Sonnet and names who changed it, then shows the model alone', () => {
         setNow('2026-11-24T10:00:10.000Z');
         check('main model transition', render(LINE, OPUS, fixture('direct-plan-switch')),
-            'Sonnet 5.5 (from Opus 5.5 by cc-optimizer) | medium | Direct | Working');
+            'Sonnet 5.5 (from Opus 5.5 by cc-optimizer) | medium requested | Direct | Working');
 
         setNow('2026-11-24T10:01:10.000Z');
         check('main model transition, a minute later', render(LINE, OPUS, fixture('direct-plan-switch')),
-            'Sonnet 5.5 | medium | Direct | Working');
+            'Sonnet 5.5 | medium requested | Direct | Working');
     });
 
     it('a change of effort alone, or by the provider, adds no transition marker', () => {
         setNow('2026-11-24T10:00:12.000Z');
-        expect(render(LINE, OPUS, fixture('orchestrator-workers')).startsWith('Opus 5.5 | medium |')).toBe(true);
-        expect(render(LINE, OPUS, fixture('substitution')).startsWith('Sonnet 5.5 (asked Opus 5.5) | high')).toBe(true);
+        expect(render(LINE, OPUS, fixture('orchestrator-workers')).startsWith('Opus 5.5 | medium requested |')).toBe(true);
+        expect(render(LINE, OPUS, fixture('substitution')).startsWith('Sonnet 5.5 (requested Opus 5.5) | high requested')).toBe(true);
     });
 
     it('a completed worker leaves the active agents; the running one stays', () => {
         check('worker completed', render(LINE, OPUS, fixture('worker-completed')),
-            'Opus 5.5 | medium | Orchestrator | Waiting for workers | Implementer 1 (Sonnet 5.5 medium)');
+            'Opus 5.5 | medium requested | Orchestrator | Waiting for workers | Implementer 1 (Sonnet 5.5, medium requested)');
     });
 
     it('Opus critic reviewing: the lead and the critic each show their own', () => {
         check('critic reviewing', render(LINE, OPUS, fixture('critic-reviewing')),
-            'Opus 5.5 | medium | Critic | Reviewing (Review, Refine) | Critic (Opus 5.5 medium)');
+            'Opus 5.5 | medium requested | Critic | Reviewing (Review, Refine) | Critic (Opus 5.5, medium requested)');
     });
 
     it('viewed agent: Model and Thinking Effort show that agent, never the lead', () => {
         check('viewed agent', render(LINE, OPUS, fixture('viewed-agent')),
-            'Implementer 1: Sonnet 5.5 (pending) | medium | Orchestrator | Waiting for workers (Parallel) | Implementer ×2 (Sonnet 5.5 medium)');
+            'Implementer 1: Sonnet 5.5 (requested) | medium requested | Orchestrator | Waiting for workers (Parallel) | Implementer ×2 (Sonnet 5.5, medium requested)');
     });
 
     it('back to main after viewing an agent', () => {
         const raw = loadRuntimeFixture('viewed-agent');
         raw.view = { agentId: null, at: '2026-11-24T10:00:12.000Z' };
         check('back to main', render(LINE, OPUS, parse(raw)),
-            'Opus 5.5 | medium | Orchestrator | Waiting for workers (Parallel) | Implementer ×2 (Sonnet 5.5 medium)');
+            'Opus 5.5 | medium requested | Orchestrator | Waiting for workers (Parallel) | Implementer ×2 (Sonnet 5.5, medium requested)');
     });
 
     it('substitution: the served model is shown with the requested one', () => {
         check('substitution', render(LINE, OPUS, fixture('substitution')),
-            'Sonnet 5.5 (asked Opus 5.5) | high | Orchestrator | Working');
+            'Sonnet 5.5 (requested Opus 5.5) | high requested | Orchestrator | Working');
     });
 
     it('missing runtime renders the payload alone; a stale pending request is marked stale', () => {
@@ -161,7 +165,7 @@ describe('status line with cc-optimizer runtime', () => {
 
         setNow('2026-11-24T10:20:00.000Z');
         check('stale pending', render(LINE, SONNET, fixture('orchestrator-planning')),
-            'Opus (stale) | high | Orchestrator | Planning (Plan-Execute)');
+            'Opus (requested, no reply) | high requested | Orchestrator | Planning (Plan-Execute)');
     });
 
     it('runtime from another session, an ended session and a malformed file are all "no runtime"', () => {
@@ -183,9 +187,9 @@ describe('independent widgets', () => {
         expect(render(only('optimizer-activity'), OPUS, runtime)).toBe('Waiting for workers');
         expect(render([{ id: 'a', type: 'optimizer-activity', rawValue: true, metadata: { strategies: 'active' } }], OPUS, runtime)).toBe('Waiting for workers (Parallel)');
         expect(render(only('optimizer-agents'), OPUS, runtime)).toBe('2');
-        expect(render([{ id: 'g', type: 'optimizer-agents', rawValue: true, metadata: { format: 'detailed' } }], OPUS, runtime)).toBe('Implementer ×2 (Sonnet 5.5 medium)');
+        expect(render([{ id: 'g', type: 'optimizer-agents', rawValue: true, metadata: { format: 'detailed' } }], OPUS, runtime)).toBe('Implementer ×2 (Sonnet 5.5, medium requested)');
         expect(render([...LINE].reverse(), OPUS, runtime)).toBe(
-            'Implementer ×2 (Sonnet 5.5 medium) | Waiting for workers (Parallel) | Orchestrator | medium | Opus 5.5'
+            'Implementer ×2 (Sonnet 5.5, medium requested) | Waiting for workers (Parallel) | Orchestrator | medium requested | Opus 5.5'
         );
     });
 
@@ -227,7 +231,7 @@ describe('existing layouts', () => {
         const withRuntime = render(OLD_WIDGETS, DATA, fixture('orchestrator-planning')).split(' | ');
 
         expect(withRuntime.slice(0, 3)).toEqual(without.slice(0, 3));
-        expect(withRuntime.slice(3)).toEqual(['Model: Opus (pending)', 'Thinking: high']);
+        expect(withRuntime.slice(3)).toEqual(['Model: Opus (requested)', 'Thinking: high requested']);
     });
 
     it('does not use the runtime when a widget turns runtime awareness off', () => {
@@ -243,7 +247,7 @@ describe('Model and Thinking Effort with the runtime', () => {
     const MODEL: WidgetItem = { id: 'm', type: 'model' };
 
     it('labels a viewed agent in the Model value', () => {
-        expect(render([MODEL], OPUS, fixture('viewed-agent'))).toBe('Model: Implementer 1: Sonnet 5.5 (pending)');
+        expect(render([MODEL], OPUS, fixture('viewed-agent'))).toBe('Model: Implementer 1: Sonnet 5.5 (requested)');
     });
 
     it('shows no effort of the lead for an agent whose effort is unknown', () => {
@@ -279,14 +283,14 @@ describe('Model and Thinking Effort with the runtime', () => {
         expect(render([MODEL], OPUS, parse(raw))).toBe('Model: Opus 5.5');
 
         stepOf(raw.lead).requested.model = 'claude-sonnet-5-5';
-        expect(render([MODEL], OPUS, parse(raw))).toBe('Model: Sonnet 5.5 (pending)');
+        expect(render([MODEL], OPUS, parse(raw))).toBe('Model: Sonnet 5.5 (requested)');
     });
 
-    it('marks a lead with no request yet as configured', () => {
+    it('marks a lead with no request yet as not used yet', () => {
         const raw = loadRuntimeFixture('orchestrator-planning');
         raw.lead.step = null;
 
-        expect(render([MODEL], SONNET, parse(raw))).toBe('Model: Opus (configured)');
+        expect(render([MODEL], SONNET, parse(raw))).toBe('Model: Opus (not used yet)');
     });
 
     it('renders unchanged previews', () => {
@@ -311,6 +315,7 @@ describe('Optimizer widgets', () => {
 
             const custom = loadRuntimeFixture('orchestrator-workers');
             custom.workflow.name = 'my-team-flow';
+            custom.composition = null;
             expect(widget.render(item, context(parse(custom)), SETTINGS)).toBe('Workflow: my-team-flow');
         });
 
@@ -335,12 +340,12 @@ describe('Optimizer widgets', () => {
             };
 
             expect(texts('observed')).toBe('Advisor');
-            expect(texts('requested')).toBe('Advisor (pending reload)');
+            expect(texts('requested')).toBe('Advisor (needs reload)');
             expect(texts('off')).toBe('Advisor (inactive)');
 
             raw.workflow.name = 'agent-teams';
             raw.native.teams.state = 'requested';
-            expect(widget.render({ ...item, rawValue: true }, context(parse(raw)), SETTINGS)).toBe('Agent Teams (pending reload)');
+            expect(widget.render({ ...item, rawValue: true }, context(parse(raw)), SETTINGS)).toBe('Agent Teams (needs reload)');
         });
     });
 
@@ -408,9 +413,9 @@ describe('Optimizer widgets', () => {
             const runtime = parse(raw);
             const detailed: WidgetItem = { ...compact, metadata: { format: 'detailed' } };
 
-            expect(widget.render(detailed, context(runtime), SETTINGS)).toBe('Agents: Implementer ×2 (Sonnet 5.5 medium), Analyst (Opus high)');
+            expect(widget.render(detailed, context(runtime), SETTINGS)).toBe('Agents: Implementer ×2 (Sonnet 5.5, medium requested), Analyst (Opus, high requested)');
             expect(widget.render({ ...detailed, metadata: { format: 'detailed', maxItems: '1' } }, context(runtime), SETTINGS))
-                .toBe('Agents: Implementer ×2 (Sonnet 5.5 medium) +1');
+                .toBe('Agents: Implementer ×2 (Sonnet 5.5, medium requested) +1');
         });
 
         it('includes native agents', () => {
@@ -428,5 +433,200 @@ describe('Optimizer widgets', () => {
             expect(widget.getCustomKeybinds(compact).map(keybind => keybind.key)).toEqual(['f', 'o']);
             expect(widget.getCustomKeybinds(detailed ?? compact).map(keybind => keybind.key)).toEqual(['f', 'n', 'o']);
         });
+    });
+});
+
+describe('no data, idle and unsupported', () => {
+    const CTX = (runtime: OptimizerRuntime | null | undefined): RenderContext => ({ isPreview: false, optimizerRuntime: runtime });
+    const workflow = new OptimizerWorkflowWidget();
+    const activity = new OptimizerActivityWidget();
+    const agents = new OptimizerAgentsWidget();
+    const WORKFLOW_ITEM: WidgetItem = { id: 'w', type: 'optimizer-workflow' };
+    const ACTIVITY_ITEM: WidgetItem = { id: 'a', type: 'optimizer-activity' };
+    const AGENTS_ITEM: WidgetItem = { id: 'g', type: 'optimizer-agents' };
+
+    function idleRuntime(): OptimizerRuntime {
+        const raw = loadRuntimeFixture('orchestrator-workers');
+        raw.activity.stage = 'idle';
+        raw.agents = [];
+        return parse(raw);
+    }
+
+    it('with no usable file all three render nothing', () => {
+        for (const runtime of [null, undefined]) {
+            expect(workflow.render(WORKFLOW_ITEM, CTX(runtime), SETTINGS)).toBeNull();
+            expect(activity.render(ACTIVITY_ITEM, CTX(runtime), SETTINGS)).toBeNull();
+            expect(agents.render(AGENTS_ITEM, CTX(runtime), SETTINGS)).toBeNull();
+        }
+    });
+
+    it('idle: Workflow names the workflow, Activity and Agents are silent by default', () => {
+        const runtime = idleRuntime();
+
+        expect(workflow.render(WORKFLOW_ITEM, CTX(runtime), SETTINGS)).toBe('Workflow: Orchestrator');
+        expect(activity.render(ACTIVITY_ITEM, CTX(runtime), SETTINGS)).toBeNull();
+        expect(agents.render(AGENTS_ITEM, CTX(runtime), SETTINGS)).toBeNull();
+    });
+
+    it('idle: the same hide list switch shows the neutral state in Activity and Agents', () => {
+        const runtime = idleRuntime();
+        const shown = { metadata: { hide: '' } };
+
+        expect(activity.render({ ...ACTIVITY_ITEM, ...shown }, CTX(runtime), SETTINGS)).toBe('Activity: Idle');
+        expect(agents.render({ ...AGENTS_ITEM, ...shown }, CTX(runtime), SETTINGS)).toBe('0 agents');
+        expect(activity.getHideableStates().map(state => state.defaultEnabled)).toEqual(agents.getHideableStates().map(state => state.defaultEnabled));
+    });
+
+    it('native execution: Workflow says Native, Activity stays silent even when shown', () => {
+        const runtime = fixture('native-opus-medium');
+
+        expect(workflow.render(WORKFLOW_ITEM, CTX(runtime), SETTINGS)).toBe('Workflow: Native');
+        expect(activity.render({ ...ACTIVITY_ITEM, metadata: { hide: '' } }, CTX(runtime), SETTINGS)).toBeNull();
+    });
+
+    it('an unsupported version is told apart from absent and native; Activity and Agents have nothing to say', () => {
+        const runtime = parse({ ...loadRuntimeFixture('orchestrator-workers'), version: 0 });
+        const shown = { metadata: { hide: '' } };
+
+        expect(workflow.render(WORKFLOW_ITEM, CTX(runtime), SETTINGS)).toBe('Workflow: Unsupported runtime version');
+        expect(activity.render({ ...ACTIVITY_ITEM, ...shown }, CTX(runtime), SETTINGS)).toBeNull();
+        expect(agents.render({ ...AGENTS_ITEM, ...shown }, CTX(runtime), SETTINGS)).toBeNull();
+    });
+
+    it('Model and Thinking Effort fall back to the payload under an unsupported version', () => {
+        const runtime = parse({ ...loadRuntimeFixture('orchestrator-workers'), version: 0 });
+        const items: WidgetItem[] = [{ id: 'm', type: 'model', rawValue: true }, SEPARATOR, { id: 'e', type: 'thinking-effort', rawValue: true }];
+
+        expect(render(items, OPUS, runtime)).toBe(render(items, OPUS, null));
+    });
+});
+
+describe('Workflow variants', () => {
+    const widget = new OptimizerWorkflowWidget();
+    const item: WidgetItem = { id: 'w', type: 'optimizer-workflow' };
+    const context = (runtime: OptimizerRuntime): RenderContext => ({ isPreview: false, optimizerRuntime: runtime });
+
+    it('names the methodology and the variant', () => {
+        const raw = loadRuntimeFixture('orchestrator-workers');
+        raw.workflow.name = 'economy';
+
+        expect(widget.render(item, context(parse(raw)), SETTINGS)).toBe('Workflow: Orchestrator / economy');
+        expect(widget.render({ ...item, rawValue: true }, context(parse(raw)), SETTINGS)).toBe('Orchestrator / economy');
+    });
+
+    it('shows a built-in methodology once, and a name alone when the methodology is unknown', () => {
+        const raw = loadRuntimeFixture('orchestrator-workers');
+        expect(widget.render({ ...item, rawValue: true }, context(parse(raw)), SETTINGS)).toBe('Orchestrator');
+
+        raw.workflow.name = 'economy';
+        raw.composition = null;
+        expect(widget.render({ ...item, rawValue: true }, context(parse(raw)), SETTINGS)).toBe('economy');
+    });
+
+    it('keeps the automatic marker and the native feature state on a variant', () => {
+        const raw = loadRuntimeFixture('orchestrator-workers');
+        raw.workflow.name = 'cheap-advisor';
+        raw.workflow.source = 'request-auto';
+        raw.composition = { methodology: 'advisor', strategies: [], alias: null };
+        raw.native.advisor.state = 'requested';
+
+        expect(widget.render({ ...item, rawValue: true }, context(parse(raw)), SETTINGS)).toBe('Advisor / cheap-advisor (needs reload) (auto)');
+    });
+});
+
+describe('Activity severity colors', () => {
+    const widget = new OptimizerActivityWidget();
+    const COLORED: Settings = { ...DEFAULT_SETTINGS, colorLevel: 1, defaultPadding: '' };
+    const RED = '\x1b[31m';
+    const previousLevel = chalk.level;
+    beforeAll(() => {
+        chalk.level = 1;
+        updateColorMap();
+    });
+    afterAll(() => {
+        chalk.level = previousLevel;
+        updateColorMap();
+    });
+
+    const item: WidgetItem = { id: 'a', type: 'optimizer-activity', rawValue: true };
+    const context = (runtime: OptimizerRuntime): RenderContext => ({ isPreview: false, optimizerRuntime: runtime });
+
+    function runtimeWith(stage: string, verification?: string): OptimizerRuntime {
+        const raw = loadRuntimeFixture('orchestrator-workers');
+        raw.activity.stage = stage;
+        if (verification) {
+            raw.verification = { state: verification, at: null };
+        }
+        return parse(raw);
+    }
+
+    it('defaults to a neutral color', () => {
+        expect(widget.getDefaultColor()).toBe('white');
+    });
+
+    it('normal work carries no severity color', () => {
+        for (const stage of ['planning', 'working', 'waiting-for-workers', 'reviewing', 'verifying', 'completed']) {
+            expect(widget.render(item, context(runtimeWith(stage)), COLORED)).not.toContain('\x1b[');
+        }
+        expect(widget.render(item, context(runtimeWith('working', 'passed')), COLORED)).not.toContain('\x1b[');
+    });
+
+    it('paints a failed turn and a failed verification red, and says so in words', () => {
+        expect(widget.render(item, context(runtimeWith('failed')), COLORED)).toBe(`${RED}Failed\x1b[39m`);
+        expect(widget.render(item, context(runtimeWith('working', 'failed')), COLORED)).toBe(`${RED}Working, verification failed\x1b[39m`);
+        expect(widget.render(item, context(runtimeWith('idle', 'failed')), COLORED)).toBe(`${RED}Verification failed\x1b[39m`);
+    });
+
+    it('a failed verification is not reported under native execution', () => {
+        const raw = loadRuntimeFixture('native-opus-medium');
+        raw.verification = { state: 'failed', at: null };
+
+        expect(widget.render({ ...item, metadata: { hide: '' } }, context(parse(raw)), COLORED)).toBeNull();
+    });
+
+    it('a color the user set always wins, and the widget then paints nothing itself', () => {
+        const colored: WidgetItem = { ...item, color: 'green' };
+
+        expect(widget.render(colored, context(runtimeWith('failed')), COLORED)).toBe('Failed');
+        expect(widget.colorsOnlyItsRuns(colored)).toBe(false);
+        expect(widget.colorsOnlyItsRuns(item)).toBe(true);
+    });
+
+    it('draws no escape codes when colors are off', () => {
+        expect(widget.render(item, context(runtimeWith('failed')), SETTINGS)).toBe('Failed');
+    });
+
+    it('renders the failure red inside the neutral default and keeps the user color through the renderer', () => {
+        const line = (items: WidgetItem[]) => {
+            const ctx = context(runtimeWith('failed'));
+            const pre = preRenderAllWidgets([items], COLORED, ctx);
+            return renderStatusLine(items, COLORED, ctx, pre[0] ?? [], calculateMaxWidthsFromPreRendered(pre, COLORED));
+        };
+
+        expect(line([item])).toContain(RED);
+        expect(line([{ ...item, color: 'green' }])).not.toContain(RED);
+    });
+});
+
+describe('Model and Thinking Effort wording', () => {
+    it('shows the requested model, never the word pending, stale or configured', () => {
+        const texts = [
+            render([{ id: 'm', type: 'model', rawValue: true }], SONNET, fixture('orchestrator-planning')),
+            render([{ id: 'm', type: 'model', rawValue: true }], SONNET, fixture('substitution'))
+        ];
+
+        expect(texts).toEqual(['Opus (requested)', 'Sonnet 5.5 (requested Opus 5.5)']);
+        for (const text of texts) {
+            expect(text).not.toMatch(/pending|stale|configured/);
+        }
+    });
+
+    it('marks the effort of a runtime context as requested, and leaves the payload effort alone', () => {
+        const effort: WidgetItem[] = [{ id: 'e', type: 'thinking-effort' }];
+
+        expect(render(effort, OPUS, fixture('orchestrator-workers'))).toBe('Thinking: medium requested');
+        expect(render(effort, OPUS, fixture('native-opus-medium'))).toBe('Thinking: medium');
+        expect(render(effort, OPUS, null)).toBe('Thinking: medium');
+        expect(render([{ id: 'e', type: 'thinking-effort', metadata: { brackets: '()' } }], OPUS, fixture('orchestrator-workers'))).toBe('(Thinking: medium requested)');
     });
 });

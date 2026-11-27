@@ -38,13 +38,17 @@ function nativeFeatureSuffix(runtime: OptimizerRuntime, methodology: string | nu
             : null;
 
     switch (state) {
-        case 'requested': return ' (pending reload)';
+        case 'requested': return ' (needs reload)';
         case 'off': return ' (inactive)';
         default: return '';
     }
 }
 
 function describeWorkflow(runtime: OptimizerRuntime, showAuto: boolean): string | null {
+    if (runtime.unsupported) {
+        return 'Unsupported runtime version';
+    }
+
     const workflow = runtime.workflow;
     if (!workflow) {
         return null;
@@ -56,14 +60,17 @@ function describeWorkflow(runtime: OptimizerRuntime, showAuto: boolean): string 
 
     const methodLabel = getMethodLabel(workflow.name);
     const methodology = methodLabel ? workflow.name.toLowerCase() : (runtime.composition?.methodology ?? null);
-    const text = `${methodLabel ?? workflow.name}${nativeFeatureSuffix(runtime, methodology)}`;
+    // A variant is a named configuration of a methodology: the methodology first, then its name
+    const variantOf = methodLabel ? null : getMethodLabel(runtime.composition?.methodology ?? '');
+    const name = variantOf ? `${variantOf} / ${workflow.name}` : (methodLabel ?? workflow.name);
+    const text = `${name}${nativeFeatureSuffix(runtime, methodology)}`;
 
     return showAuto && isAutomaticWorkflow(workflow) ? `${text} (auto)` : text;
 }
 
 export class OptimizerWorkflowWidget implements Widget {
     getDefaultColor(): string { return 'brightMagenta'; }
-    getDescription(): string { return 'cc-optimizer workflow in use: Native, a methodology (Direct, Advisor, Orchestrator, Critic, Best-of-N, Agent Teams) or a custom workflow name, with (auto) when automatic selection chose it.\nHidden without cc-optimizer in this session.'; }
+    getDescription(): string { return 'cc-optimizer workflow in use: Native, a methodology (Direct, Advisor, Orchestrator, Critic, Best-of-N, Agent Teams), a variant of one (Orchestrator / economy) or a custom workflow name, with (auto) when automatic selection chose it.\nShows whenever cc-optimizer\'s file for this session can be read, so it also tells you the integration is live. Hidden when the file is absent or unreadable.'; }
     getDisplayName(): string { return 'Workflow'; }
     getCategory(): string { return CATEGORY_OPTIMIZER; }
     getLabelPrefix(): string { return LABEL; }

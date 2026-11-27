@@ -1,18 +1,22 @@
+import { getColorLevelString } from '../types/ColorLevel';
 import type { OptimizerRuntime } from '../types/OptimizerRuntime';
 import type { RenderContext } from '../types/RenderContext';
 import type { Settings } from '../types/Settings';
 import type {
     CustomKeybind,
+    HideableState,
     Widget,
     WidgetEditorDisplay,
     WidgetItem
 } from '../types/Widget';
+import { getColorAnsiCode } from '../utils/colors';
 import {
     getActivityLabel,
     getStrategyLabel
 } from '../utils/optimizer-runtime';
 
 import { makeModifierText } from './shared/editor-display';
+import { isHidden } from './shared/hideable';
 import { removeMetadataKeys } from './shared/metadata';
 import {
     CATEGORY_OPTIMIZER,
@@ -29,20 +33,49 @@ const STRATEGIES_KEY = 'strategies';
 const CYCLE_STRATEGIES_ACTION = 'cycle-strategies';
 const STRATEGY_MODES = ['off', 'active', 'all'] as const;
 type StrategyMode = typeof STRATEGY_MODES[number];
+const IDLE_HIDEABLE_STATE: HideableState = { key: 'idle', label: 'when idle', defaultEnabled: true };
+
+// Normal work reads in the widget's neutral color. Only a failure is painted, and only while the
+// item has no color of its own: a color the user set always wins.
+const FAILURE_COLOR = 'red';
+const VERIFICATION_FAILED = 'Verification failed';
 
 function getStrategyMode(item: WidgetItem): StrategyMode {
     const value = item.metadata?.[STRATEGIES_KEY];
     return (STRATEGY_MODES as readonly string[]).includes(value ?? '') ? (value as StrategyMode) : 'off';
 }
 
-function describeActivity(runtime: OptimizerRuntime, mode: StrategyMode): string | null {
-    const label = runtime.activity ? getActivityLabel(runtime.activity.stage) : null;
+interface ActivityText { text: string; failed: boolean }
+
+function describeActivity(runtime: OptimizerRuntime, item: WidgetItem, mode: StrategyMode): ActivityText | null {
+    if (runtime.unsupported) {
+        return null;
+    }
+
+    const verificationFailed = runtime.verification === 'failed' && runtime.workflow?.execution === 'optimizer';
+    const stage = runtime.activity?.stage ?? null;
+    if (stage === 'idle' || stage === null) {
+        if (verificationFailed) {
+            return { text: VERIFICATION_FAILED, failed: true };
+        }
+        return stage === 'idle' && !isHidden(item, IDLE_HIDEABLE_STATE.key, IDLE_HIDEABLE_STATE.defaultEnabled)
+            ? { text: 'Idle', failed: false }
+            : null;
+    }
+
+    const label = getActivityLabel(stage);
     if (!label) {
         return null;
     }
 
+    const failed = stage === 'failed';
+    const withVerification = (text: string): ActivityText => ({
+        text: verificationFailed && !failed ? `${text}, ${VERIFICATION_FAILED.toLowerCase()}` : text,
+        failed: failed || verificationFailed
+    });
+
     if (mode === 'off') {
-        return label;
+        return withVerification(label);
     }
 
     const strategies = runtime.composition?.strategies ?? [];
@@ -55,12 +88,12 @@ function describeActivity(runtime: OptimizerRuntime, mode: StrategyMode): string
         ...(allowed.length > 0 ? [`allowed ${allowed.join(', ')}`] : [])
     ];
 
-    return parts.length > 0 ? `${label} (${parts.join('; ')})` : label;
+    return withVerification(parts.length > 0 ? `${label} (${parts.join('; ')})` : label);
 }
 
 export class OptimizerActivityWidget implements Widget {
-    getDefaultColor(): string { return 'yellow'; }
-    getDescription(): string { return 'cc-optimizer stage (Planning, Working, Reviewing, Verifying, ...), optionally with the active strategies, and the allowed ones: Working (Parallel; allowed TDD).\nHidden under native execution and without cc-optimizer in this session.'; }
+    getDefaultColor(): string { return 'white'; }
+    getDescription(): string { return 'cc-optimizer stage (Planning, Working, Reviewing, Verifying, ...), optionally with the active strategies, and the allowed ones: Working (Parallel; allowed TDD).\nNormal work is neutral; a failed turn or failed verification is red unless you set a color. Silent when idle (the (h)ide list shows Idle), under native execution and without cc-optimizer in this session.'; }
     getDisplayName(): string { return 'Activity'; }
     getCategory(): string { return CATEGORY_OPTIMIZER; }
     getLabelPrefix(): string { return LABEL; }
@@ -76,6 +109,14 @@ export class OptimizerActivityWidget implements Widget {
         }
 
         return { displayText: this.getDisplayName(), modifierText: makeModifierText(modifiers) };
+    }
+
+    getHideableStates(): HideableState[] {
+        return [IDLE_HIDEABLE_STATE];
+    }
+
+    colorsOnlyItsRuns(item: WidgetItem): boolean {
+        return item.color === undefined;
     }
 
     getCustomKeybinds(): CustomKeybind[] {
@@ -106,8 +147,17 @@ export class OptimizerActivityWidget implements Widget {
             return null;
         }
 
-        const text = describeActivity(context.optimizerRuntime, mode);
-        return text ? formatRawOrLabeledValue(item, LABEL, text) : null;
+        const activity = describeActivity(context.optimizerRuntime, item, mode);
+        if (!activity) {
+            return null;
+        }
+
+        const code = activity.failed && item.color === undefined && settings.colorLevel !== 0
+            ? getColorAnsiCode(FAILURE_COLOR, getColorLevelString(settings.colorLevel))
+            : '';
+        const text = code ? `${code}${activity.text}\x1b[39m` : activity.text;
+
+        return formatRawOrLabeledValue(item, LABEL, text);
     }
 
     supportsRawValue(): boolean { return true; }
