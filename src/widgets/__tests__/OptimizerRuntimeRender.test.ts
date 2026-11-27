@@ -418,6 +418,19 @@ describe('Optimizer widgets', () => {
                 .toBe('Agents: Implementer ×2 (Sonnet 5.5, medium requested) +1');
         });
 
+        it('adds the tokens each agent group used when (t)okens is on, and nothing for an agent without usage', () => {
+            const raw = loadRuntimeFixture('orchestrator-workers');
+            agentAt(raw, 0).usage = { input: 1000, output: 200, cacheRead: 10000, cacheWrite: 800 };
+            agentAt(raw, 1).usage = { input: 500, output: 100, cacheRead: 0, cacheWrite: 0 };
+            const detailed: WidgetItem = { ...compact, metadata: { format: 'detailed' } };
+            const runtime = parse(raw);
+            expect(widget.render(detailed, context(runtime), SETTINGS)).toBe('Agents: Implementer ×2 (Sonnet 5.5, medium requested)');
+            expect(widget.render({ ...detailed, metadata: { format: 'detailed', tokens: 'true' } }, context(runtime), SETTINGS))
+                .toBe('Agents: Implementer ×2 (Sonnet 5.5, medium requested, 12.6k tokens)');
+            expect(widget.render({ ...detailed, metadata: { format: 'detailed', tokens: 'true' } }, context(fixture('orchestrator-workers')), SETTINGS))
+                .toBe('Agents: Implementer ×2 (Sonnet 5.5, medium requested)');
+        });
+
         it('includes native agents', () => {
             expect(widget.render(compact, context(fixture('native-opus-medium')), SETTINGS)).toBe('1 agent');
             expect(widget.render({ ...compact, metadata: { format: 'detailed' } }, context(fixture('native-opus-medium')), SETTINGS)).toBe('Agents: Find the config');
@@ -431,7 +444,8 @@ describe('Optimizer widgets', () => {
             expect(four?.metadata).toEqual({ format: 'detailed', maxItems: '4' });
             expect(widget.handleEditorAction('cycle-format', four ?? compact)?.metadata).toEqual({ maxItems: '4' });
             expect(widget.getCustomKeybinds(compact).map(keybind => keybind.key)).toEqual(['f', 'o']);
-            expect(widget.getCustomKeybinds(detailed ?? compact).map(keybind => keybind.key)).toEqual(['f', 'n', 'o']);
+            expect(widget.getCustomKeybinds(detailed ?? compact).map(keybind => keybind.key)).toEqual(['f', 'n', 't', 'o']);
+            expect(widget.handleEditorAction('toggle-tokens', detailed ?? compact)?.metadata).toEqual({ format: 'detailed', tokens: 'true' });
         });
     });
 });

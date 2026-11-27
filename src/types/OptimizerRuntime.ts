@@ -27,6 +27,8 @@ export interface RuntimeAgent extends RuntimeSnapshot {
     kind: 'optimizer' | 'native';
     parentId: string | null;
     status: RuntimeAgentStatus;
+    // Tokens the API reported for the agent's own requests (input, output and cache), or null when the runtime has none
+    tokens: number | null;
 }
 
 export type RuntimeNativeState = 'off' | 'requested' | 'observed';

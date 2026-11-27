@@ -8,6 +8,7 @@ import type {
     WidgetEditorDisplay,
     WidgetItem
 } from '../types/Widget';
+import { formatTokens } from '../utils/format-tokens';
 import {
     getActiveAgents,
     resolveAgent
@@ -31,6 +32,8 @@ import { formatRawOrLabeledValue } from './shared/raw-or-labeled';
 const DETAILED_LABEL = 'Agents: ';
 const FORMAT_KEY = 'format';
 const MAX_ITEMS_KEY = 'maxItems';
+const TOKENS_KEY = 'tokens';
+const TOGGLE_TOKENS_ACTION = 'toggle-tokens';
 const CYCLE_FORMAT_ACTION = 'cycle-format';
 const CYCLE_MAX_ITEMS_ACTION = 'cycle-max-items';
 const MAX_ITEMS_CHOICES = [1, 2, 3, 4, 5, 8] as const;
@@ -39,6 +42,10 @@ const NONE_HIDEABLE_STATE: HideableState = { key: 'none', label: 'when no agents
 
 function isDetailed(item: WidgetItem): boolean {
     return item.metadata?.[FORMAT_KEY] === 'detailed';
+}
+
+function showsTokens(item: WidgetItem): boolean {
+    return item.metadata?.[TOKENS_KEY] === 'true';
 }
 
 function getMaxItems(item: WidgetItem): number {
@@ -64,7 +71,7 @@ function describeAgents(runtime: OptimizerRuntime, item: WidgetItem): string | n
         return 'none';
     }
 
-    const groups: { label: string; base: string; detail: string; count: number }[] = [];
+    const groups: { label: string; base: string; detail: string; count: number; tokens: number | null }[] = [];
     for (const agent of active) {
         const resolved = resolveAgent(runtime, agent);
         const model = formatContextModel(resolved, 'substitution');
@@ -73,15 +80,17 @@ function describeAgents(runtime: OptimizerRuntime, item: WidgetItem): string | n
         const same = groups.find(group => group.base === base && group.detail === detail);
         if (same) {
             same.count += 1;
+            same.tokens = same.tokens === null && agent.tokens === null ? null : (same.tokens ?? 0) + (agent.tokens ?? 0);
         } else {
-            groups.push({ label: agent.label, base, detail, count: 1 });
+            groups.push({ label: agent.label, base, detail, count: 1, tokens: agent.tokens });
         }
     }
 
     const shown = groups.slice(0, getMaxItems(item));
     const entries = shown.map((group) => {
         const name = group.count > 1 ? `${group.base} ×${group.count}` : group.label;
-        return group.detail ? `${name} (${group.detail})` : name;
+        const parts = [group.detail, showsTokens(item) && group.tokens !== null ? `${formatTokens(group.tokens)} tokens` : ''].filter(Boolean);
+        return parts.length ? `${name} (${parts.join(', ')})` : name;
     });
     const hidden = groups.slice(shown.length).reduce((sum, group) => sum + group.count, 0);
 
@@ -100,7 +109,7 @@ export class OptimizerAgentsWidget implements Widget {
     getEditorDisplay(item: WidgetItem): WidgetEditorDisplay {
         const modifiers: string[] = [];
         if (isDetailed(item)) {
-            modifiers.push(`detailed, max ${getMaxItems(item)}`);
+            modifiers.push(`detailed, max ${getMaxItems(item)}${showsTokens(item) ? ', tokens' : ''}`);
         }
         const runtimeModifier = getRuntimeModifier(item);
         if (runtimeModifier) {
@@ -118,6 +127,7 @@ export class OptimizerAgentsWidget implements Widget {
         const keybinds: CustomKeybind[] = [{ key: 'f', label: '(f)ormat', action: CYCLE_FORMAT_ACTION }];
         if (item === undefined || isDetailed(item)) {
             keybinds.push({ key: 'n', label: '(n)umber of agents', action: CYCLE_MAX_ITEMS_ACTION });
+            keybinds.push({ key: 't', label: '(t)okens per agent', action: TOGGLE_TOKENS_ACTION });
         }
         keybinds.push(RUNTIME_KEYBIND);
 
@@ -137,6 +147,12 @@ export class OptimizerAgentsWidget implements Widget {
             return next === DEFAULT_MAX_ITEMS
                 ? removeMetadataKeys(item, [MAX_ITEMS_KEY])
                 : { ...item, metadata: { ...item.metadata, [MAX_ITEMS_KEY]: String(next) } };
+        }
+
+        if (action === TOGGLE_TOKENS_ACTION) {
+            return showsTokens(item)
+                ? removeMetadataKeys(item, [TOKENS_KEY])
+                : { ...item, metadata: { ...item.metadata, [TOKENS_KEY]: 'true' } };
         }
 
         return action === TOGGLE_RUNTIME_ACTION ? toggleRuntimeAware(item) : null;
