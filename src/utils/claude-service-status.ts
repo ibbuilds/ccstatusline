@@ -286,19 +286,35 @@ function acquireFetchLock(nowMs: number): string | null {
         fs.writeFileSync(path.join(stagingDir, owner), '');
 
         for (let attempt = 0; attempt < 2; attempt++) {
+            // Windows replaces a file with the renamed directory where POSIX
+            // refuses, so a non-directory in the way is refused here.
+            if (fs.existsSync(FETCH_LOCK_DIR) && !fs.lstatSync(FETCH_LOCK_DIR).isDirectory()) {
+                return null;
+            }
             try {
                 fs.renameSync(stagingDir, FETCH_LOCK_DIR);
                 return owner;
             } catch (error) {
                 const code = (error as NodeJS.ErrnoException).code;
-                if (code !== 'EEXIST' && code !== 'ENOTEMPTY') {
+                // Windows reports a rename onto an occupied directory as
+                // EPERM or EACCES, not EEXIST or ENOTEMPTY; without this a
+                // stale claim is never cleared and the status stays unknown.
+                const occupied = code === 'EEXIST' || code === 'ENOTEMPTY'
+                    || ((code === 'EPERM' || code === 'EACCES') && fs.existsSync(FETCH_LOCK_DIR));
+                if (!occupied) {
                     return null;
                 }
             }
 
             const [existingOwner] = fs.readdirSync(FETCH_LOCK_DIR);
-            if (!existingOwner
-                || isWithinAge(Math.floor(fs.statSync(path.join(FETCH_LOCK_DIR, existingOwner)).mtimeMs / 1000), Math.floor(nowMs / 1000), FAILURE_BACKOFF)) {
+            if (!existingOwner) {
+                // POSIX renames onto an empty directory; Windows does not, so
+                // an empty claim left by interrupted cleanup is removed here.
+                // Nonrecursive rmdir fails if a newer claim filled it.
+                fs.rmdirSync(FETCH_LOCK_DIR);
+                continue;
+            }
+            if (isWithinAge(Math.floor(fs.statSync(path.join(FETCH_LOCK_DIR, existingOwner)).mtimeMs / 1000), Math.floor(nowMs / 1000), FAILURE_BACKOFF)) {
                 return null;
             }
             clearOwnFetchLock(existingOwner);

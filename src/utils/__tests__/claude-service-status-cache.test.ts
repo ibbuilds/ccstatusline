@@ -3,7 +3,10 @@ import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import {
+    fileURLToPath,
+    pathToFileURL
+} from 'node:url';
 import {
     afterEach,
     beforeEach,
@@ -98,7 +101,7 @@ https.request = (options, onResponse) => {
 const nowMs = Number(process.env.TEST_NOW_MS);
 Date.now = () => nowMs;
 
-const { prefetchClaudeStatusIfNeeded } = await import(${JSON.stringify(modulePath)});
+const { prefetchClaudeStatusIfNeeded } = await import(${JSON.stringify(pathToFileURL(modulePath).href)});
 const result = await prefetchClaudeStatusIfNeeded(JSON.parse(process.env.TEST_LINES_JSON));
 process.stdout.write(JSON.stringify({ result, requests, homedir: os.homedir() }));
 `;
@@ -231,7 +234,10 @@ describe('Claude Status cache', () => {
     it.each([
         ['ten seconds old', -10 * SECOND_MS, [], 'none'],
         ['dated a few seconds in the future', 2 * SECOND_MS, [], 'none'],
-        ['dated two hours in the future', 2 * HOUR_MS, [STATUS_PATH], 'major']
+        ['dated two hours in the future', 2 * HOUR_MS, [STATUS_PATH], 'major'],
+        // Left by a process that died days ago; on Windows the rename onto it
+        // fails with EPERM, which once kept the status unknown for good
+        ['six days old', -144 * HOUR_MS, [STATUS_PATH], 'major']
     ])('leaves the fetch to another process whose claim is %s only while it can be current', (_label, claimOffsetMs, expectedRequests, expectedIndicator) => {
         harness.seedCache(cachedStatus(NOW - 10 * MINUTE_MS, 'none'));
         harness.seedFetchClaim(NOW + claimOffsetMs);

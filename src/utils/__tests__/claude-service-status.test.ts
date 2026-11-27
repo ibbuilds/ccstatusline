@@ -5,7 +5,10 @@ import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import {
+    fileURLToPath,
+    pathToFileURL
+} from 'node:url';
 import {
     afterEach,
     beforeEach,
@@ -405,19 +408,19 @@ const waitAtBarrier = () => {
 // Pause immediately before publishing a claim, including the old nonexclusive
 // file write so this regression test exercises the original race as well.
 mutableFs.writeFileSync = (file, ...args) => {
-    if (process.env.TEST_BARRIER === 'publish' && String(file).endsWith('/claude-status.lock')) {
+    if (process.env.TEST_BARRIER === 'publish' && String(file).replaceAll(String.fromCharCode(92), '/').endsWith('/claude-status.lock')) {
         waitAtBarrier();
     }
     return originalWrite(file, ...args);
 };
 mutableFs.renameSync = (source, destination) => {
-    if (process.env.TEST_BARRIER === 'publish' && String(destination).endsWith('/claude-status.inflight')) {
+    if (process.env.TEST_BARRIER === 'publish' && String(destination).replaceAll(String.fromCharCode(92), '/').endsWith('/claude-status.inflight')) {
         waitAtBarrier();
     }
     return originalRename(source, destination);
 };
 mutableFs.unlinkSync = (file) => {
-    if (process.env.TEST_BARRIER === 'reclaim' && String(file).endsWith('/expired-owner')) {
+    if (process.env.TEST_BARRIER === 'reclaim' && String(file).replaceAll(String.fromCharCode(92), '/').endsWith('/expired-owner')) {
         waitAtBarrier();
     }
     return originalUnlink(file);
@@ -470,7 +473,7 @@ https.request = (options, callback) => {
     return request;
 };
 
-const { prefetchClaudeStatusIfNeeded } = await import(${JSON.stringify(statusModulePath)});
+const { prefetchClaudeStatusIfNeeded } = await import(${JSON.stringify(pathToFileURL(statusModulePath).href)});
 const result = await prefetchClaudeStatusIfNeeded([[{ id: 'status', type: 'claude-status' }]]);
 process.stdout.write(JSON.stringify({ result, requestCount, homedir: os.homedir() }));
 `;
