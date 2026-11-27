@@ -4,6 +4,7 @@ import type {
     WidgetItem,
     WidgetItemType
 } from '../types/Widget';
+import { CATEGORY_OPTIMIZER } from '../widgets/shared/optimizer-display';
 
 import {
     filterFuzzySearchRecords,
@@ -124,7 +125,10 @@ export function getWidgetCatalogCategories(catalog: WidgetCatalogEntry[]): strin
         categories.add(entry.category);
     }
 
-    return Array.from(categories);
+    // The optional cc-optimizer integration comes after every upstream
+    // category, whatever upstream adds, so it never reorders the picker.
+    const ordered = Array.from(categories);
+    return [...ordered.filter(category => category !== CATEGORY_OPTIMIZER), ...ordered.filter(category => category === CATEGORY_OPTIMIZER)];
 }
 
 export function filterWidgetCatalog(catalog: WidgetCatalogEntry[], category: string, query: string): WidgetCatalogEntry[] {

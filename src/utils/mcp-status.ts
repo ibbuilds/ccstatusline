@@ -32,7 +32,7 @@ export {
  *   configured, disabled for the project, awaiting `.mcp.json` approval, or
  *   blocked by policy. Only server names are read; definitions (commands, URLs,
  *   headers, env) are never copied out.
- * - CC Optimizer's MCP scope, when it is installed and set to `project`: it
+ * - cc-optimizer's MCP scope, when it is installed and set to `project`: it
  *   writes the servers it held back from this session to
  *   `<state dir>/<session_id>.mcp.json`. Those never started, so they are
  *   `held` (inactive, not a problem) instead of `not-connected`. Without the
@@ -90,7 +90,7 @@ export interface McpConfigOptions {
     /** User-level settings files, e.g. `<config>/settings.json`. Project layers are derived from projectDir. */
     userSettingsPaths: string[];
     managedSettingsPaths: string[];
-    /** CC Optimizer's per-session MCP scope file, if any. */
+    /** cc-optimizer's per-session MCP scope file, if any. */
     scopeStatusPath?: string;
 }
 
@@ -347,7 +347,7 @@ function getManagedSettingsPaths(): string[] {
     return ['/etc/claude-code/managed-settings.json'];
 }
 
-/** Server names CC Optimizer held back from the session; empty when the file is absent or not version 1. */
+/** Server names cc-optimizer held back from the session; empty when the file is absent or not version 1. */
 export function readScopeHeld(filePath: string | undefined): string[] {
     return readScopeStatus(filePath)?.held ?? [];
 }

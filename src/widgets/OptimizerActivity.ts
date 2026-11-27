@@ -60,7 +60,7 @@ function describeActivity(runtime: OptimizerRuntime, mode: StrategyMode): string
 
 export class OptimizerActivityWidget implements Widget {
     getDefaultColor(): string { return 'yellow'; }
-    getDescription(): string { return 'CC Optimizer stage (Planning, Working, Reviewing, Verifying, ...), optionally with the active strategies, and the allowed ones: Working (Parallel; allowed TDD).\nHidden under native execution and without CC Optimizer in this session.'; }
+    getDescription(): string { return 'cc-optimizer stage (Planning, Working, Reviewing, Verifying, ...), optionally with the active strategies, and the allowed ones: Working (Parallel; allowed TDD).\nHidden under native execution and without cc-optimizer in this session.'; }
     getDisplayName(): string { return 'Activity'; }
     getCategory(): string { return CATEGORY_OPTIMIZER; }
     getLabelPrefix(): string { return LABEL; }

@@ -10,7 +10,7 @@ import { removeMetadataKeys } from './metadata';
 
 const RUNTIME_METADATA_KEY = 'runtime';
 
-export const CATEGORY_OPTIMIZER = 'CC Optimizer';
+export const CATEGORY_OPTIMIZER = 'cc-optimizer';
 export const TOGGLE_RUNTIME_ACTION = 'toggle-runtime';
 
 export const RUNTIME_KEYBIND = { key: 'o', label: '(o)ptimizer runtime', action: TOGGLE_RUNTIME_ACTION };
@@ -32,7 +32,7 @@ export function getRuntimeModifier(item: WidgetItem): string | null {
     return isRuntimeAware(item) ? null : 'runtime off';
 }
 
-/** The context on screen according to CC Optimizer's runtime file, or null when there is no runtime or the item opted out. */
+/** The context on screen according to cc-optimizer's runtime file, or null when there is no runtime or the item opted out. */
 export function getResolvedRuntimeContext(item: WidgetItem, context: RenderContext): ResolvedContext | null {
     if (!isRuntimeAware(item) || !context.optimizerRuntime) {
         return null;

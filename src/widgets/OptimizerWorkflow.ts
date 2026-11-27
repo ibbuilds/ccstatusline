@@ -63,7 +63,7 @@ function describeWorkflow(runtime: OptimizerRuntime, showAuto: boolean): string 
 
 export class OptimizerWorkflowWidget implements Widget {
     getDefaultColor(): string { return 'brightMagenta'; }
-    getDescription(): string { return 'CC Optimizer workflow in use: Native, a methodology (Direct, Advisor, Orchestrator, Critic, Best-of-N, Agent Teams) or a custom workflow name, with (auto) when automatic selection chose it.\nHidden without CC Optimizer in this session.'; }
+    getDescription(): string { return 'cc-optimizer workflow in use: Native, a methodology (Direct, Advisor, Orchestrator, Critic, Best-of-N, Agent Teams) or a custom workflow name, with (auto) when automatic selection chose it.\nHidden without cc-optimizer in this session.'; }
     getDisplayName(): string { return 'Workflow'; }
     getCategory(): string { return CATEGORY_OPTIMIZER; }
     getLabelPrefix(): string { return LABEL; }

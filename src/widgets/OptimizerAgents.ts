@@ -85,7 +85,7 @@ function describeAgents(runtime: OptimizerRuntime, item: WidgetItem): string | n
 
 export class OptimizerAgentsWidget implements Widget {
     getDefaultColor(): string { return 'brightCyan'; }
-    getDescription(): string { return 'CC Optimizer agents running or waiting, as a count or as a list with each agent\'s model and effort: Implementer ×2 (Sonnet 5.5 medium).\nHidden without CC Optimizer in this session.'; }
+    getDescription(): string { return 'cc-optimizer agents running or waiting, as a count or as a list with each agent\'s model and effort: Implementer ×2 (Sonnet 5.5 medium).\nHidden without cc-optimizer in this session.'; }
     getDisplayName(): string { return 'Agents'; }
     getCategory(): string { return CATEGORY_OPTIMIZER; }
     getLabelPrefix(item?: WidgetItem): string | undefined {

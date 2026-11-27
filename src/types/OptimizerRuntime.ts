@@ -36,7 +36,7 @@ export interface RuntimeStrategy {
     state: 'authorized' | 'active';
 }
 
-// A model change CC Optimizer recorded for one loop ('lead' or an agent id), with who made it
+// A model change cc-optimizer recorded for one loop ('lead' or an agent id), with who made it
 export interface RuntimeModelChange {
     at: string | null;
     agent: string;

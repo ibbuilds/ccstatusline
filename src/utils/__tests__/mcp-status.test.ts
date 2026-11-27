@@ -303,7 +303,7 @@ describe('getMcpStatus', () => {
     });
 });
 
-describe('CC Optimizer MCP scope', () => {
+describe('cc-optimizer MCP scope', () => {
     let dir: string;
     beforeEach(() => {
         dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-scope-'));

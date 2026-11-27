@@ -63,7 +63,7 @@ function hasSessionDurationInStatusJson(data: StatusJSON): boolean {
     return typeof durationMs === 'number' && Number.isFinite(durationMs) && durationMs >= 0;
 }
 
-// Widgets that read CC Optimizer's runtime file; it is read once per render, only when one is configured
+// Widgets that read cc-optimizer's runtime file; it is read once per render, only when one is configured
 const OPTIMIZER_RUNTIME_WIDGET_TYPES = new Set(['model', 'thinking-effort', 'optimizer-workflow', 'optimizer-activity', 'optimizer-agents']);
 
 const DISPATCHABLE_HOOK_EVENT_NAMES = new Set(['PreToolUse', 'UserPromptSubmit']);

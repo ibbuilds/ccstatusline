@@ -116,9 +116,16 @@ describe('widget catalog', () => {
         expect(categories).toContain('Layout');
     });
 
-    it('groups every CC Optimizer widget, MCP included, in one category', () => {
+    it('puts the cc-optimizer category after every upstream category, Layout included', () => {
+        const categories = getWidgetCatalogCategories(getWidgetCatalog(baseSettings));
+
+        expect(categories.at(-1)).toBe('cc-optimizer');
+        expect(categories.indexOf('Layout')).toBeLessThan(categories.indexOf('cc-optimizer'));
+    });
+
+    it('groups every cc-optimizer widget, MCP included, in one category', () => {
         const catalog = getWidgetCatalog(baseSettings);
-        const optimizer = catalog.filter(entry => entry.category === 'CC Optimizer').map(entry => entry.type);
+        const optimizer = catalog.filter(entry => entry.category === 'cc-optimizer').map(entry => entry.type);
 
         expect(optimizer).toEqual(['optimizer-workflow', 'optimizer-activity', 'optimizer-agents', 'mcp-status', 'mcp-scope']);
         expect(optimizer.map(type => getWidget(type)?.getDisplayName())).toEqual(['Workflow', 'Activity', 'Agents', 'MCP Status', 'MCP Scope']);

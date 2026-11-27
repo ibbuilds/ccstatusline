@@ -2,13 +2,13 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
-/** CC Optimizer's MCP scope for one session: `<state dir>/<session_id>.mcp.json`. */
+/** cc-optimizer's MCP scope for one session: `<state dir>/<session_id>.mcp.json`. */
 export interface McpScopeStatus {
     scope: string;
     held: string[];
 }
 
-/** Where CC Optimizer writes a session's MCP scope status. */
+/** Where cc-optimizer writes a session's MCP scope status. */
 export function getScopeStatusPath(sessionId: string | undefined): string | undefined {
     const id = (sessionId ?? '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
     if (!id) {

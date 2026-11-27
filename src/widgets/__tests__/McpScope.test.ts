@@ -49,7 +49,7 @@ function render(entry: WidgetItem, sessionId = SESSION): string | null {
 const ITEM: WidgetItem = { id: 's', type: 'mcp-scope' };
 
 describe('MCP Scope widget', () => {
-    it('is hidden without CC Optimizer\'s scope file or a session', () => {
+    it('is hidden without cc-optimizer\'s scope file or a session', () => {
         expect(render(ITEM)).toBeNull();
         write({ version: 1, scope: 'project', held: ['u1'] });
         expect(render(ITEM, '')).toBeNull();
@@ -71,11 +71,11 @@ describe('MCP Scope widget', () => {
         expect(render({ ...ITEM, metadata: { hide: '' } })).toBe('MCP scope: global');
     });
 
-    it('can opt out of the runtime and sits in the CC Optimizer category', () => {
+    it('can opt out of the runtime and sits in the cc-optimizer category', () => {
         write({ version: 1, scope: 'project', held: ['u1'] });
         const off = widget.handleEditorAction('toggle-runtime', ITEM);
         expect(off?.metadata).toEqual({ runtime: 'off' });
         expect(render(off ?? ITEM)).toBeNull();
-        expect(widget.getCategory()).toBe('CC Optimizer');
+        expect(widget.getCategory()).toBe('cc-optimizer');
     });
 });

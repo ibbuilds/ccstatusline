@@ -46,7 +46,7 @@ export interface RuntimeFixture {
     [key: string]: unknown;
 }
 
-// Representative runtime files written by CC Optimizer (contract version 2)
+// Representative runtime files written by cc-optimizer (contract version 2)
 export function loadRuntimeFixture(name: string): RuntimeFixture {
     return JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, `${name}.json`), 'utf8')) as RuntimeFixture;
 }

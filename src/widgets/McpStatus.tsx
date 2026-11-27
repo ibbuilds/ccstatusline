@@ -45,6 +45,7 @@ import {
     renderMaxWidthEditor
 } from './shared/max-width';
 import { removeMetadataKeys } from './shared/metadata';
+import { CATEGORY_OPTIMIZER } from './shared/optimizer-display';
 import { getLabel } from './shared/raw-or-labeled';
 
 type Mode = 'compact' | 'detailed' | 'health' | 'count' | 'names' | 'problems';
@@ -210,7 +211,7 @@ export class McpStatusWidget implements Widget {
     }
 
     getDisplayName(): string { return 'MCP Status'; }
-    getCategory(): string { return 'CC Optimizer'; }
+    getCategory(): string { return CATEGORY_OPTIMIZER; }
     getLabelPrefix(): string { return LABEL; }
     supportsRawValue(): boolean { return true; }
     supportsColors(): boolean { return true; }

@@ -319,7 +319,7 @@ describe('resolveContext', () => {
         const runtime = parseFixture('direct-plan-switch');
         const at = Date.parse('2026-11-24T10:00:03.000Z');
 
-        expect(resolveContext(runtime, { now: at + 5_000 }).change).toEqual({ from: 'claude-opus-5-5', source: 'CC Optimizer' });
+        expect(resolveContext(runtime, { now: at + 5_000 }).change).toEqual({ from: 'claude-opus-5-5', source: 'cc-optimizer' });
         expect(resolveContext(runtime, { now: at + 61_000 }).change).toBeNull();
     });
 
@@ -328,7 +328,7 @@ describe('resolveContext', () => {
         const change = { at: '2026-11-24T10:00:09.000Z', agent: 'w1', role: 'implementer', from: 'claude-opus-5-5', to: 'claude-sonnet-5-5', source: 'policy', reason: 'r' };
         const runtime = must(parseOptimizerRuntime({ ...raw, modelChanges: [change] }, raw.session));
 
-        expect(resolveContext(runtime, { now: NOW }).change).toEqual({ from: 'claude-opus-5-5', source: 'CC Optimizer' });
+        expect(resolveContext(runtime, { now: NOW }).change).toEqual({ from: 'claude-opus-5-5', source: 'cc-optimizer' });
         const main = must(parseOptimizerRuntime({ ...raw, view: null, modelChanges: [change] }, raw.session));
         expect(resolveContext(main, { now: NOW }).change).toBeNull();
     });

@@ -69,7 +69,7 @@ export interface RenderContext {
     sessionDuration?: string | null;
     transcriptSessionName?: string | null;
     transcriptThinkingEffort?: { value: string; known: boolean } | null;
-    // CC Optimizer's runtime file for this session, read once per render. Undefined
+    // cc-optimizer's runtime file for this session, read once per render. Undefined
     // when no widget needs it; null when it is missing, malformed or not this session's.
     optimizerRuntime?: OptimizerRuntime | null;
     blockMetrics?: BlockMetrics | null;

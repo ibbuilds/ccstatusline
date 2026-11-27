@@ -88,7 +88,7 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-describe('status line with CC Optimizer runtime', () => {
+describe('status line with cc-optimizer runtime', () => {
     function check(name: string, line: string, expected: string): void {
         if (process.env.CCSL_PRINT_EXAMPLES) {
             console.log(`EXAMPLE ${name} => ${line}`);
@@ -114,7 +114,7 @@ describe('status line with CC Optimizer runtime', () => {
     it('main model transition: Direct plan-switch hands the lead to Sonnet and names who changed it, then shows the model alone', () => {
         setNow('2026-11-24T10:00:10.000Z');
         check('main model transition', render(LINE, OPUS, fixture('direct-plan-switch')),
-            'Sonnet 5.5 (from Opus 5.5 by CC Optimizer) | medium | Direct | Working');
+            'Sonnet 5.5 (from Opus 5.5 by cc-optimizer) | medium | Direct | Working');
 
         setNow('2026-11-24T10:01:10.000Z');
         check('main model transition, a minute later', render(LINE, OPUS, fixture('direct-plan-switch')),
@@ -176,7 +176,7 @@ describe('status line with CC Optimizer runtime', () => {
 describe('independent widgets', () => {
     const only = (type: string): WidgetItem[] => [{ id: type, type, rawValue: true }];
 
-    it('each CC Optimizer widget renders alone, and in any order', () => {
+    it('each cc-optimizer widget renders alone, and in any order', () => {
         const runtime = fixture('orchestrator-workers');
 
         expect(render(only('optimizer-workflow'), OPUS, runtime)).toBe('Orchestrator');
@@ -189,7 +189,7 @@ describe('independent widgets', () => {
         );
     });
 
-    it('a CC Optimizer widget without a runtime file draws nothing', () => {
+    it('a cc-optimizer widget without a runtime file draws nothing', () => {
         for (const type of ['optimizer-workflow', 'optimizer-activity', 'optimizer-agents']) {
             expect(render(only(type), OPUS, null)).toBe('');
         }

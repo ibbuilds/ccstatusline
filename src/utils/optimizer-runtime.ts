@@ -15,7 +15,7 @@ import type {
     RuntimeStrategy
 } from '../types/OptimizerRuntime';
 
-// Optional integration: CC Optimizer writes <state>/<key>.runtime.json for the
+// Optional integration: cc-optimizer writes <state>/<key>.runtime.json for the
 // session; the status line only reads it. Every field is tolerated missing or
 // malformed so a newer or older writer never breaks rendering.
 
@@ -268,7 +268,7 @@ function toStrategies(items: unknown[]): RuntimeStrategy[] {
 /**
  * Validates a parsed runtime document against the session. Returns null when it
  * is not usable (wrong shape, other session, ended session), so callers behave
- * exactly as without CC Optimizer.
+ * exactly as without cc-optimizer.
  */
 export function parseOptimizerRuntime(raw: unknown, sessionId: string | undefined): OptimizerRuntime | null {
     const key = sessionId ? sanitizeSessionKey(sessionId) : '';
@@ -337,7 +337,7 @@ function readTextFile(filePath: string): string | null {
 }
 
 /**
- * Reads CC Optimizer's runtime file for the session. The writer rewrites the
+ * Reads cc-optimizer's runtime file for the session. The writer rewrites the
  * file in place, so a read that fails to parse is "unavailable", never empty.
  */
 export function readOptimizerRuntime(sessionId: string | undefined, options: OptimizerRuntimeReadOptions = {}): OptimizerRuntime | null {
@@ -383,11 +383,11 @@ export interface ResolvedContext {
 
 const CHANGE_SOURCES: Record<string, string> = {
     'you': 'you',
-    'optimizer': 'CC Optimizer',
-    'role': 'CC Optimizer',
-    'policy': 'CC Optimizer',
-    'requested': 'CC Optimizer',
-    'inherited': 'CC Optimizer',
+    'optimizer': 'cc-optimizer',
+    'role': 'cc-optimizer',
+    'policy': 'cc-optimizer',
+    'requested': 'cc-optimizer',
+    'inherited': 'cc-optimizer',
     'claude-code': 'Claude Code'
 };
 

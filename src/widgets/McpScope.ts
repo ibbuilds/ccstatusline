@@ -34,7 +34,7 @@ function describeScope(status: McpScopeStatus): string {
 
 export class McpScopeWidget implements Widget {
     getDefaultColor(): string { return 'cyan'; }
-    getDescription(): string { return 'CC Optimizer MCP scope for this session: project (3 held) when servers from your global setup are held back, or global.\nHidden without CC Optimizer\'s MCP scope in this session.'; }
+    getDescription(): string { return 'cc-optimizer MCP scope for this session: project (3 held) when servers from your global setup are held back, or global.\nHidden without cc-optimizer\'s MCP scope in this session.'; }
     getDisplayName(): string { return 'MCP Scope'; }
     getCategory(): string { return CATEGORY_OPTIMIZER; }
     getLabelPrefix(): string { return LABEL; }

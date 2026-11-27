@@ -34,7 +34,7 @@ function getPayloadModel(context: RenderContext): { id: string | undefined; name
     return displayName ? { id, name: displayName.replace(/\s*\(.*\)$/, '') } : null;
 }
 
-// Claude Code's own payload names the main loop's model; CC Optimizer's runtime
+// Claude Code's own payload names the main loop's model; cc-optimizer's runtime
 // file is authoritative only where the payload cannot be: the model an
 // optimizer-run lead or a viewed agent actually runs on.
 function resolveRuntimeModel(resolved: ResolvedContext, payload: ReturnType<typeof getPayloadModel>): string | null {
@@ -61,7 +61,7 @@ function resolveRuntimeModel(resolved: ResolvedContext, payload: ReturnType<type
 
 export class ModelWidget implements Widget {
     getDefaultColor(): string { return 'cyan'; }
-    getDescription(): string { return 'Displays the Claude model name (e.g., Claude 3.5 Sonnet).\nWith CC Optimizer running, shows the model of the lead or the viewed agent, and a pending or substituted request.'; }
+    getDescription(): string { return 'Displays the Claude model name (e.g., Claude 3.5 Sonnet).\nWith cc-optimizer running, shows the model of the lead or the viewed agent, and a pending or substituted request.'; }
     getDisplayName(): string { return 'Model'; }
     getCategory(): string { return 'Core'; }
     getLabelPrefix(): string { return LABEL; }
