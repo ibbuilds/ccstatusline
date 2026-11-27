@@ -143,9 +143,31 @@ describe('optimizer runtime reader', () => {
         expect(resolveContext(must(runtime))).toMatchObject({ kind: 'agent', label: 'Implementer 1' });
     });
 
-    it('rejects version 0 and a non-numeric version', () => {
-        expect(parseOptimizerRuntime({ ...loadRuntimeFixture('native-opus-medium'), version: 0 }, 'native-session')).toBeNull();
-        expect(parseOptimizerRuntime({ ...loadRuntimeFixture('native-opus-medium'), version: '2' }, 'native-session')).toBeNull();
+    it('marks version 0, a missing version and a non-numeric version of this session as unsupported, not absent', () => {
+        for (const version of [0, -1, '2', null]) {
+            const runtime = parseOptimizerRuntime({ ...loadRuntimeFixture('native-opus-medium'), version }, 'native-session');
+            expect(runtime).toMatchObject({ unsupported: true, workflow: null, activity: null, agents: [], verification: 'none' });
+        }
+
+        const { version: removed, ...withoutVersion } = loadRuntimeFixture('native-opus-medium');
+        expect(parseOptimizerRuntime(withoutVersion, 'native-session')?.unsupported).toBe(true);
+    });
+
+    it('still treats another session or an ended session as absent, whatever its version', () => {
+        expect(parseOptimizerRuntime({ ...loadRuntimeFixture('native-opus-medium'), version: 0 }, 'other-session')).toBeNull();
+        expect(parseOptimizerRuntime({ ...loadRuntimeFixture('native-opus-medium'), version: 0, endedAt: '2026-11-24T10:05:00.000Z' }, 'native-session')).toBeNull();
+    });
+
+    it('reads a version above 2 through the version 2 fields and reports it as supported', () => {
+        expect(parseOptimizerRuntime({ ...loadRuntimeFixture('native-opus-medium'), version: 7 }, 'native-session')).toMatchObject({ version: 2, unsupported: false });
+    });
+
+    it('reads the verification result, defaulting to none', () => {
+        const raw = loadRuntimeFixture('orchestrator-workers');
+        expect(parseOptimizerRuntime(raw, 'orchestrator-session')?.verification).toBe('none');
+        expect(parseOptimizerRuntime({ ...raw, verification: { state: 'failed', at: null } }, 'orchestrator-session')?.verification).toBe('failed');
+        expect(parseOptimizerRuntime({ ...raw, verification: { state: 'passed', at: null } }, 'orchestrator-session')?.verification).toBe('passed');
+        expect(parseOptimizerRuntime({ ...raw, verification: 'bad' }, 'orchestrator-session')?.verification).toBe('none');
     });
 
     it('drops malformed agents and tolerates malformed optional fields', () => {

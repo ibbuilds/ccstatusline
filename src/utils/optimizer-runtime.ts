@@ -12,7 +12,8 @@ import type {
     RuntimeSetting,
     RuntimeSnapshot,
     RuntimeStep,
-    RuntimeStrategy
+    RuntimeStrategy,
+    RuntimeVerification
 } from '../types/OptimizerRuntime';
 
 // Optional integration: cc-optimizer writes <state>/<key>.runtime.json for the
@@ -77,7 +78,7 @@ const StrategySchema = z.looseObject({
 });
 
 const RuntimeSchema = z.looseObject({
-    version: z.number(),
+    version: z.unknown().optional(),
     session: z.string(),
     updatedAt: nullableString,
     endedAt: nullableString,
@@ -103,6 +104,7 @@ const RuntimeSchema = z.looseObject({
     lead: LeadSchema.nullable().optional().catch(null),
     agents: z.array(z.unknown()).optional().catch([]),
     view: z.looseObject({ agentId: nullableString }).nullable().optional().catch(null),
+    verification: z.looseObject({ state: nullableString }).nullable().optional().catch(null),
     modelChanges: z.array(z.unknown()).optional().catch([])
 });
 
@@ -227,6 +229,28 @@ function toAgentStatus(value: string | null): RuntimeAgentStatus {
     }
 }
 
+function toVerification(value: string | null | undefined): RuntimeVerification {
+    return value === 'passed' || value === 'failed' ? value : 'none';
+}
+
+function unsupportedRuntime(session: string): OptimizerRuntime {
+    return {
+        version: 0,
+        session,
+        updatedAt: null,
+        workflow: null,
+        native: { advisor: 'off', teams: 'off' },
+        activity: null,
+        composition: null,
+        lead: toSnapshot(2, null),
+        agents: [],
+        view: null,
+        modelChanges: [],
+        verification: 'none',
+        unsupported: true
+    };
+}
+
 function toNativeState(value: string | null | undefined): RuntimeNativeState {
     return value === 'requested' || value === 'observed' ? value : 'off';
 }
@@ -282,8 +306,13 @@ export function parseOptimizerRuntime(raw: unknown, sessionId: string | undefine
     }
 
     const data = parsed.data;
-    if (data.version < 1 || sanitizeSessionKey(data.session) !== key || data.endedAt) {
+    if (sanitizeSessionKey(data.session) !== key || data.endedAt) {
         return null;
+    }
+
+    // A file for this session whose version is missing or below 1 is not "no runtime": the writer is there, but this reader cannot interpret it
+    if (typeof data.version !== 'number' || !Number.isFinite(data.version) || data.version < 1) {
+        return unsupportedRuntime(data.session);
     }
 
     // Written versions above 2 are read through the fields version 2 defines
@@ -316,7 +345,9 @@ export function parseOptimizerRuntime(raw: unknown, sessionId: string | undefine
         lead: toSnapshot(version, data.lead),
         agents: toAgents(version, data.agents ?? []),
         view,
-        modelChanges: toModelChanges(data.modelChanges ?? [])
+        modelChanges: toModelChanges(data.modelChanges ?? []),
+        verification: toVerification(data.verification?.state),
+        unsupported: false
     };
 }
 

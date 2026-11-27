@@ -45,6 +45,8 @@ export interface RuntimeModelChange {
     source: string | null;
 }
 
+export type RuntimeVerification = 'none' | 'passed' | 'failed';
+
 export interface OptimizerRuntime {
     version: number;
     session: string;
@@ -62,4 +64,8 @@ export interface OptimizerRuntime {
     agents: RuntimeAgent[];
     view: { agentId: string | null } | null;
     modelChanges?: RuntimeModelChange[];
+    // Result of the checks and gates cc-optimizer's pipeline ran, not of every test run in the session
+    verification: RuntimeVerification;
+    // A file for this session whose version this reader cannot interpret: every other field is empty
+    unsupported: boolean;
 }
