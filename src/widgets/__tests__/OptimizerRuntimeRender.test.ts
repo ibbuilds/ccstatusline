@@ -418,10 +418,10 @@ describe('Optimizer widgets', () => {
                 .toBe('Agents: Implementer ×2 (Sonnet 5.5, medium requested) +1');
         });
 
-        it('adds the tokens each agent group used when (t)okens is on, and nothing for an agent without usage', () => {
+        it('adds the tokens of each agent group as Claude Code counts an agent (latest input plus all output) when (t)okens is on; cache re-reads are not summed, and a runtime without lastInput shows none', () => {
             const raw = loadRuntimeFixture('orchestrator-workers');
-            agentAt(raw, 0).usage = { input: 1000, output: 200, cacheRead: 10000, cacheWrite: 800 };
-            agentAt(raw, 1).usage = { input: 500, output: 100, cacheRead: 0, cacheWrite: 0 };
+            agentAt(raw, 0).usage = { input: 1000, output: 200, cacheRead: 90000, cacheWrite: 800, lastInput: 12000 };
+            agentAt(raw, 1).usage = { input: 500, output: 100, cacheRead: 0, cacheWrite: 0, lastInput: 300 };
             const detailed: WidgetItem = { ...compact, metadata: { format: 'detailed' } };
             const runtime = parse(raw);
             expect(widget.render(detailed, context(runtime), SETTINGS)).toBe('Agents: Implementer ×2 (Sonnet 5.5, medium requested)');

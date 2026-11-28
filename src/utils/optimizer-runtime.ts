@@ -47,7 +47,7 @@ const StepSchema = z.looseObject({
 });
 
 const tokenCount = z.number().nonnegative().optional().catch(undefined);
-const UsageSchema = z.looseObject({ input: tokenCount, output: tokenCount, cacheRead: tokenCount, cacheWrite: tokenCount });
+const UsageSchema = z.looseObject({ input: tokenCount, output: tokenCount, cacheRead: tokenCount, cacheWrite: tokenCount, lastInput: tokenCount });
 
 const AgentSchema = z.looseObject({
     id: z.string().min(1),
@@ -277,9 +277,7 @@ function toAgents(version: number, items: unknown[]): RuntimeAgent[] {
             kind: v2 && agent.kind === 'native' ? 'native' : 'optimizer',
             parentId: v2 ? agent.parentId : null,
             status: toAgentStatus(agent.status),
-            tokens: agent.usage
-                ? (agent.usage.input ?? 0) + (agent.usage.output ?? 0) + (agent.usage.cacheRead ?? 0) + (agent.usage.cacheWrite ?? 0)
-                : null
+            tokens: agent.usage?.lastInput !== undefined ? agent.usage.lastInput + (agent.usage.output ?? 0) : null
         });
     }
     return agents;
